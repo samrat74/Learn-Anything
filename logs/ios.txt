@@ -89,8 +89,8 @@ libusbmuxd             2.1.1_1
 ✔︎ Bottle Manifest libtatsu (1.1.1)
 ✔︎ Bottle Manifest libusbmuxd (2.1.1_1)
 ✔︎ Bottle libimobiledevice (1.4.0_3)
-✔︎ Bottle libimobiledevice-glue (1.3.3)
 ✔︎ Bottle libplist (2.8.1)
+✔︎ Bottle libimobiledevice-glue (1.3.3)
 ✔︎ Bottle libtatsu (1.1.1)
 ✔︎ Bottle libusbmuxd (2.1.1_1)
 [32m==>[0m [1mReinstalling [32mlibimobiledevice[39m [0m
@@ -187,62 +187,46 @@ Options:
   -V, --version
           Print version
 + TAURI_APPLE_DEVELOPMENT_TEAM=AAAAAAAAAA
-+ npx tauri ios build --export-method debugging --ci -- CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY=
++ npx tauri ios build --no-sign --ci
         Warn No code signing certificates found. You must add one and set the certificate development team ID on the `bundle > iOS > developmentTeam` config value or the `APPLE_DEVELOPMENT_TEAM` environment variable. To list the available certificates, run `tauri info`.
         Info Looking up installed tauri packages to check mismatched versions...
-Command line invocation:
-    /Applications/Xcode_16.4.app/Contents/Developer/usr/bin/xcodebuild -allowProvisioningUpdates -scheme learn-anything_iOS -workspace /Users/runner/work/Learn-Anything/Learn-Anything/src-tauri/gen/apple/learn-anything.xcodeproj/project.xcworkspace/ -sdk iphoneos -configuration release build
+Setting version of project learn-anything to: 
+    0.1.0.
 
-Build settings from command line:
-    SDKROOT = iphoneos18.5
+Also setting CFBundleVersion key (assuming it exists)
+
+Updating CFBundleVersion in Info.plist(s)...
+
+Updated CFBundleVersion in "learn-anything.xcodeproj/../learn-anything_iOS/Info.plist" to 0.1.0
+
 
 --- xcodebuild: WARNING: Using the first of multiple matching destinations:
 { platform:iOS, id:dvtdevice-DVTiPhonePlaceholder-iphoneos:placeholder, name:Any iOS Device }
-{ platform:macOS, arch:arm64, variant:Designed for [iPad,iPhone], id:92e3b7652a2d6b9550f8a401532af7e2d9fdccef, name:My Mac }
+{ platform:macOS, arch:arm64, variant:Designed for [iPad,iPhone], id:4335f0c68c2663a451dc60bb46a5dda58470a7de, name:My Mac }
 { platform:iOS Simulator, id:dvtdevice-DVTiOSDeviceSimulatorPlaceholder-iphonesimulator:placeholder, name:Any iOS Simulator Device }
-ComputePackagePrebuildTargetDependencyGraph
+        Info connection; remote_addr=127.0.0.1:49199 conn_id=0
+    Finished 1 iOS Bundle at:
+        /Users/runner/work/Learn-Anything/Learn-Anything/src-tauri/gen/apple/build/arm64/Learn Anything.ipa
 
-Prepare packages
-
-CreateBuildRequest
-
-SendProjectDescription
-
-CreateBuildOperation
-
-ComputeTargetDependencyGraph
-note: Building targets in dependency order
-note: Target dependency graph (1 target)
-    Target 'learn-anything_iOS' in project 'learn-anything' (no dependencies)
-
-GatherProvisioningInputs
-
-CreateBuildDescription
-
-ExecuteExternalTool /Applications/Xcode_16.4.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/clang -v -E -dM -arch arm64 -isysroot /Applications/Xcode_16.4.app/Contents/Developer/Platforms/iPhoneOS.platform/Developer/SDKs/iPhoneOS18.5.sdk -x objective-c++ -c /dev/null
-
-ExecuteExternalTool /Applications/Xcode_16.4.app/Contents/Developer/usr/bin/ibtool --version --output-format xml1
-
-ExecuteExternalTool /Applications/Xcode_16.4.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/clang -v -E -dM -isysroot /Applications/Xcode_16.4.app/Contents/Developer/Platforms/iPhoneOS.platform/Developer/SDKs/iPhoneOS18.5.sdk -x c -c /dev/null
-
-ExecuteExternalTool /Applications/Xcode_16.4.app/Contents/Developer/usr/bin/actool --print-asset-tag-combinations --output-format xml1 /Users/runner/work/Learn-Anything/Learn-Anything/src-tauri/gen/apple/Assets.xcassets
-
-ExecuteExternalTool /Applications/Xcode_16.4.app/Contents/Developer/usr/bin/actool --version --output-format xml1
-
-ExecuteExternalTool /Applications/Xcode_16.4.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/ld -version_details
-
-ExecuteExternalTool /Applications/Xcode_16.4.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/clang -v -E -dM -arch arm64 -isysroot /Applications/Xcode_16.4.app/Contents/Developer/Platforms/iPhoneOS.platform/Developer/SDKs/iPhoneOS18.5.sdk -x c -c /dev/null
-
-Build description signature: f5dd58b773b3d5dc85e94d3c0f1749c1
-Build description path: /Users/runner/Library/Developer/Xcode/DerivedData/learn-anything-cqqhvxshuwtogocvuhbxjgrovuqa/Build/Intermediates.noindex/XCBuildData/f5dd58b773b3d5dc85e94d3c0f1749c1.xcbuilddata
-/Users/runner/work/Learn-Anything/Learn-Anything/src-tauri/gen/apple/learn-anything.xcodeproj: error: Signing for "learn-anything_iOS" requires a development team. Select a development team in the Signing & Capabilities editor. (in target 'learn-anything_iOS' from project 'learn-anything')
-note: Disabling previews because SWIFT_VERSION is set and SWIFT_OPTIMIZATION_LEVEL=-O, expected -Onone (in target 'learn-anything_iOS' from project 'learn-anything')
-note: Run script build phase 'Build Rust Code' will be run during every build because the option to run the script phase "Based on dependency analysis" is unchecked. (in target 'learn-anything_iOS' from project 'learn-anything')
-** BUILD FAILED **
-
-
-The following build commands failed:
-	Building workspace learn-anything with scheme learn-anything_iOS and configuration release
-(1 failure)
-failed to build iOS app: failed to build with xcodebuild: command ["xcodebuild"] exited with code 65
-       Error failed to build iOS app: failed to build with xcodebuild: command ["xcodebuild"] exited with code 65
++ echo 'build command exit code: 0'
+build command exit code: 0
++ find src-tauri/gen/apple -name '*.xcarchive' -o -name '*.ipa'
++ head -20
+src-tauri/gen/apple/build/learn-anything_iOS.xcarchive
+src-tauri/gen/apple/build/arm64/Learn Anything.ipa
++ find /Users/runner/Library/Developer/Xcode/DerivedData src-tauri/gen/apple -name '*.app' -path '*iphoneos*'
++ head -10
+/Users/runner/Library/Developer/Xcode/DerivedData/learn-anything-cqqhvxshuwtogocvuhbxjgrovuqa/Build/Intermediates.noindex/ArchiveIntermediates/learn-anything_iOS/BuildProductsPath/release-iphoneos/Learn Anything.app
+++ find /Users/runner/Library/Developer/Xcode/DerivedData src-tauri/gen/apple -name '*.app' -path '*iphoneos*'
+++ head -1
++ APP='/Users/runner/Library/Developer/Xcode/DerivedData/learn-anything-cqqhvxshuwtogocvuhbxjgrovuqa/Build/Intermediates.noindex/ArchiveIntermediates/learn-anything_iOS/BuildProductsPath/release-iphoneos/Learn Anything.app'
++ echo 'app folder: /Users/runner/Library/Developer/Xcode/DerivedData/learn-anything-cqqhvxshuwtogocvuhbxjgrovuqa/Build/Intermediates.noindex/ArchiveIntermediates/learn-anything_iOS/BuildProductsPath/release-iphoneos/Learn Anything.app'
+app folder: /Users/runner/Library/Developer/Xcode/DerivedData/learn-anything-cqqhvxshuwtogocvuhbxjgrovuqa/Build/Intermediates.noindex/ArchiveIntermediates/learn-anything_iOS/BuildProductsPath/release-iphoneos/Learn Anything.app
++ '[' -n '/Users/runner/Library/Developer/Xcode/DerivedData/learn-anything-cqqhvxshuwtogocvuhbxjgrovuqa/Build/Intermediates.noindex/ArchiveIntermediates/learn-anything_iOS/BuildProductsPath/release-iphoneos/Learn Anything.app' ']'
++ mkdir -p ipa/Payload
++ cp -R '/Users/runner/Library/Developer/Xcode/DerivedData/learn-anything-cqqhvxshuwtogocvuhbxjgrovuqa/Build/Intermediates.noindex/ArchiveIntermediates/learn-anything_iOS/BuildProductsPath/release-iphoneos/Learn Anything.app' ipa/Payload/
++ cd ipa
++ zip -qry ../learn-anything-unsigned.ipa Payload
++ ls -la learn-anything-unsigned.ipa
+-rw-r--r--  1 runner  staff  417 Nov 30 11:59 learn-anything-unsigned.ipa
++ test -f learn-anything-unsigned.ipa
