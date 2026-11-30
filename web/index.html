@@ -941,12 +941,14 @@ function bareTex(s){s=String(s??'');if(/[$]|\\[(\[]/.test(s)||!/\\[A-Za-z]+|[_^]
   return s.replace(/(?:\\[A-Za-z]+(?:\s*\{[^{}]*\})*|\{[^{}]*\}|[A-Za-z0-9]*[_^](?:\{[^{}]*\}|[A-Za-z0-9+\-]))+/g,m=>/\\[A-Za-z]|[_^]/.test(m)?'$'+m+'$':m)}
 
 /* ---------- state ---------- */
-const STORE='learn-anything:v1',APPV='41';
-const DEF={v:1,seeded:0,known:[],settings:{budget:0,askBatch:true,autoMark:true,markModel:'same',look:'paper',model:'claude-haiku-5-5',tone:'warm',depth:'A level',audio:true,rate:1,name:'',learner:'A teenager learning this out of interest, outside school.',size:'m',contrast:false,sources:true,diagrams:true,figcheck:false,artist:'sonnet',saver:false,autobackup:true,quiz:true,pretest:true,reviewcap:'all',hfont:'auto',bfont:'auto',accent:'auto',corners:'auto',buttons:'auto',texture:'auto',leading:'normal',density:'comfortable',width:'standard',home:'cards',tabs:'steps',notes:'margin',blocks:'tinted',pace:'all',marks:'squares',nav:'top',motion:'auto',dial:'auto',chatModel:'same'},courses:[],cards:[],map:null,days:{},up:3,ui:{view:'home'}};
+const STORE='learn-anything:v1',APPV='41.1';   // 41 plus: sources looked up in the background, both searches side by side, diagrams by Sonnet by default
+const DEF={v:1,seeded:0,known:[],settings:{budget:0,askBatch:true,autoMark:true,markModel:'same',look:'paper',model:'claude-haiku-5-5',tone:'warm',depth:'A level',audio:true,rate:1,name:'',learner:'A teenager learning this out of interest, outside school.',size:'m',contrast:false,sources:true,diagrams:true,figcheck:false,artist:'sonnet',saver:false,autobackup:true,quiz:true,pretest:true,reviewcap:'all',hfont:'auto',bfont:'auto',accent:'auto',corners:'auto',buttons:'auto',texture:'auto',leading:'normal',density:'comfortable',width:'standard',home:'cards',tabs:'steps',notes:'margin',blocks:'tinted',pace:'all',marks:'squares',nav:'top',motion:'auto',dial:'auto',chatModel:'same'},courses:[],cards:[],map:null,days:{},up:5,ui:{view:'home'}};
 const MODELS={
   'claude-haiku-5-5':{n:'Haiku 5.5',tier:'quick',d:'Fast, and light on your plan. Recommended for most units.'},
   'claude-sonnet-5-5':{n:'Sonnet 5.5',tier:'default',d:'Slower and more careful. Worth it for hard or technical topics.'},
   'claude-opus-5-5':{n:'Opus 5.5',tier:'complex',d:'Slowest, and uses the most of your plan. For the hardest material.'}};
+/* 41.1: diagrams moved from Opus to Sonnet once, for settings saved by an earlier version (on this device, in the account or in a backup file). A learner who picks Opus again keeps it */
+const moveArtist=st=>{if(st&&st.artist==='opus')st.artist='sonnet'};
 const ARTIST='claude-sonnet-5-5';   // diagrams are drawn by Sonnet unless the learner picks another model: about half the cost of Opus, and faster
 const TIERS={quick:'the fast model',default:'the standard model',complex:'the most capable model'};
 const TONES={warm:{n:'Warm',p:'warm and encouraging; name specific good thinking, never gush'},brisk:{n:'Brisk',p:'brisk and direct; short sentences, no praise padding'},playful:{n:'Playful',p:'light and playful; everyday examples and the odd joke, never childish'}};
@@ -1042,7 +1044,7 @@ function draft0(){const d=S.draft;if(!d||typeof d!=='object'||!['quiz','outline'
   for(const f of n.files)if(f.st==='reading')f.st=f.text?'ok':'none';return n}
 function load(){let s=null;try{s=JSON.parse(localStorage.getItem(STORE))}catch{}
   const d=structuredClone(DEF);if(!s||s.v!==1)return d;
-  const m=migrate({...d,...s,settings:{...d.settings,...s.settings}});if(!(s.up>=2)){m.up=2;m.settings.audio=true}if(!(s.up>=3)){m.up=3;m.settings.figcheck=false}if(!(s.up>=4))m.cleanSrc=true
+  const m=migrate({...d,...s,settings:{...d.settings,...s.settings}});if(!(s.up>=2)){m.up=2;m.settings.audio=true}if(!(s.up>=3)){m.up=3;m.settings.figcheck=false}if(!(s.up>=4))m.cleanSrc=true;if(!(s.up>=5)){m.up=5;moveArtist(m.settings)}
   if(!m.days||typeof m.days!=='object')m.days={};return m}
 /* checks saved by the earlier version had one try per question; carry finished ones over and drop half-finished ones */
 function migrate(s){for(const c of s.courses||[])for(const u of c.units||[]){const k=u.check;
@@ -1607,10 +1609,10 @@ async function loadFull(f){if(FULL.has(f.id)||!(f.tlen>(f.text||'').length))retu
 /* ---------- settings, the handwriting sample, and pad pages and notes ---------- */
 const settingsSig=()=>hash(JSON.stringify(S.settings));
 async function pushSettings(){if(!CL||!CLOUD.setPulled)return 0;const sg=settingsSig();if(sg===S.setSig)return 0;const ms=Date.now();
-  await CL.col.doc('settings').set(thaw({kind:'learn-anything/settings',savedMs:ms,how:'The learner\'s settings, so a fresh device or a cleared browser gets them back.',settings:S.settings}));S.setSig=sg;S.setMs=ms;return 1}
+  await CL.col.doc('settings').set(thaw({kind:'learn-anything/settings',savedMs:ms,how:'The learner\'s settings, so a fresh device or a cleared browser gets them back.',up:S.up,settings:S.settings}));S.setSig=sg;S.setMs=ms;return 1}
 async function pullSettings(){if(!CL)return 0;let n=0;
   try{const d=thaw((await CL.col.doc('settings').get()).data());
-    if(d?.kind==='learn-anything/settings'&&d.settings&&typeof d.settings==='object'&&+d.savedMs>(S.setMs||0)&&(settingsSig()===S.setSig||!S.setMs)){S.settings={...S.settings,...d.settings};S.setSig=settingsSig();S.setMs=+d.savedMs;n=1;log('L','settings from the account')}}
+    if(d?.kind==='learn-anything/settings'&&d.settings&&typeof d.settings==='object'&&+d.savedMs>(S.setMs||0)&&(settingsSig()===S.setSig||!S.setMs)){S.settings={...S.settings,...d.settings};S.setSig=settingsSig();S.setMs=+d.savedMs;n=1;log('L','settings from the account');if(!(+d.up>=5))moveArtist(S.settings)}}
   catch(e){log('e','settings pull',e?.code||String(e))}
   CLOUD.setPulled=true;return n}
 /* the known list and its review cards: one document for the account */
@@ -3455,7 +3457,7 @@ function fitZoom(){const z=$('.zoom.turned .figbox'),svg=z?.querySelector('svg')
 function figHTML(u,i,b){const F=u.lesson.figs?.[i],cl=F?.svg?cleanSVG(F.svg):null,cap=b.cap?`<figcaption>${fmt(b.cap)}</figcaption>`:'';
   if(G.figJobs.has(u.id+':'+i))return `<figure class="fig" id="fig${i}"><p class="status" role="status">${esc(G.figStage?.[u.id+':'+i]||'Drawing this diagram')}<span class="dots" aria-hidden="true"></span></p>${cap}</figure>`;
   if(cl)return `<figure class="fig" id="fig${i}"><div class="figbox" data-i="${i}" tabindex="0" role="group" aria-label="Diagram${b.cap?': '+esc(texText(b.cap).slice(0,120)):''}"></div>${cap}<p class="acts">${cl.anim?`<button class="link" data-act="figPause" data-i="${i}">${figPaused(u,i)?'Play the animation':'Pause the animation'}</button>`:''}<button class="link" data-act="figZoom" data-i="${i}">Enlarge</button><button class="link" data-act="figRedo" data-i="${i}">Draw it again</button>${F.model?`<span class="hint">Drawn by ${esc(F.model)}</span>`:''}</p></figure>`;
-  const held=!F?.fail&&S.settings.diagrams&&!saverOn()&&figHeld(),lim=F?.fail&&F.code==='rate_limited'||held,was=F?.artist||artistOf(),alt=!lim?'':was===ARTISTS.opus?['sonnet','Sonnet']:was===ARTISTS.sonnet&&MODELS[S.settings.model]&&S.settings.model!==was?['tutor',MODELS[S.settings.model].n]:'';   // a usage limit on one model: offer the next lighter one
+  const held=!F?.fail&&S.settings.diagrams&&!saverOn()&&figHeld(),lim=F?.fail&&F.code==='rate_limited'||held,was=F?.artist||artistOf(),alt=!lim?'':was===ARTISTS.opus?['sonnet','Sonnet']:was===ARTISTS.sonnet&&MODELS[S.settings.model]?.tier==='quick'?['tutor',MODELS[S.settings.model].n]:'';   // a usage limit on one model: offer the next lighter one
   return `<figure class="fig" id="fig${i}"${F?.fail?'':` data-fig="${i}"`}><p class="plan">${fmt(b.cap||b.v)}</p><p class="acts">${F?.fail?`<span class="hint">${esc(F.err||"The drawing didn't pass this page's checks, so it isn't shown.")}</span>`:held?`<span class="hint">${esc(MODELS[artistOf()]?.n||'The illustrator')} has reached a usage limit for now, so diagrams wait for you to tap.</span>`:S.settings.saver||!S.settings.diagrams?'<span class="hint">Drawing a diagram uses one request.</span>':''}<button class="link" data-act="figRedo" data-i="${i}">${held?'Draw this diagram':lim?'Try again':F?.fail?'Try drawing it again':'Draw this diagram'}</button>${alt?`<button class="link" data-act="figRedo" data-i="${i}" data-m="${alt[0]}">Draw it with ${esc(alt[1])} now</button>`:''}</p></figure>`}
 function rows(u,live){const out=[],st=u.asks||{},xs=u.ex||{},qz=u.quiz||{},f=s=>fmt(s,citesOf(u.lesson.sources));let n=0,e=0,g=0,z=0,pl=0,nm=0,od=0,mt=0;let secN=0;const c=cur().c||{};
   const HB='<p class="byhand">By hand</p>',penBtn=id=>live?'':`<div class="btns hand"><button class="btn" data-act="pen" data-for="${id}" data-field="${id}">${G.pad?.for===id?'Close the pad':'Open the writing pad'}</button></div>`;
@@ -4223,7 +4225,7 @@ const A={
   export:async()=>{const msg=t=>{G.bak=t;say('bakmsg',t)};
     if(!dl)return msg("Saving files isn't available in this view. Open this page in the Claude app or on claude.ai.");
     msg('Putting your backup together…');
-    try{const data=JSON.stringify({app:'learn-anything',v:1,settings:S.settings,courses:S.courses,cards:S.cards,known:S.known||[],map:S.map,ink:S.ink||[],days:S.days,draft:N.stage?N:null}),parts=[],day=new Date().toISOString().slice(0,10);
+    try{const data=JSON.stringify({app:'learn-anything',v:1,up:S.up,settings:S.settings,courses:S.courses,cards:S.cards,known:S.known||[],map:S.map,ink:S.ink||[],days:S.days,draft:N.stage?N:null}),parts=[],day=new Date().toISOString().slice(0,10);
       for(const f of S.courses.flatMap(c=>c.files||[]).filter(f=>f.kept)){const b=await idb.get(f.id).catch(()=>null);if(b)parts.push({name:`files/${f.id}`,blob:b})}
       for(const key of S.ink||[]){const s=await idb.get('ink:'+key).catch(()=>null);if(s)parts.push({name:`ink/${key.replace(/\W/g,'_')}.json`,blob:new Blob([JSON.stringify({key,s})])})}
       if(parts.length)await dl.save({filename:`learn-anything-backup-${day}.zip`,data:await zip([{name:'learn-anything.json',blob:new Blob([data])},...parts])});
@@ -4411,7 +4413,7 @@ const C={
         if(e.name.startsWith('files/')){const x=files.get(e.name.slice(6));if(x)await idb.put(x.id,new Blob([await e.blob()],{type:x.type||''}))}
         else if(e.name.startsWith('ink/')){const o=JSON.parse(await (await e.blob()).text());if(o&&/^[\w-]{1,32}:\w{1,12}$/.test(o.key)&&live.has(o.key.split(':')[0])&&Array.isArray(o.s)){await idb.put('ink:'+o.key,o.s);S.ink=[...new Set([...(S.ink||[]),o.key])];INK.delete(o.key)}}}catch{}}
     for(const x of files.values())x.kept=!!(await idb.get(x.id).catch(()=>null));
-    if(d.settings&&typeof d.settings==='object'){for(const k of Object.keys(DEF.settings))if(typeof d.settings[k]===typeof DEF.settings[k])S.settings[k]=d.settings[k];applyLook()}
+    if(d.settings&&typeof d.settings==='object'){for(const k of Object.keys(DEF.settings))if(typeof d.settings[k]===typeof DEF.settings[k])S.settings[k]=d.settings[k];if(!(+d.up>=5))moveArtist(S.settings);applyLook()}
     if(d.map&&!S.map&&Array.isArray(d.map.links)&&Array.isArray(d.map.gaps))S.map={sig:String(d.map.sig||''),at:+d.map.at||0,links:d.map.links.filter(l=>l&&okId(l.a)&&okId(l.b)),gaps:d.map.gaps.filter(g=>g&&okId(g.id)&&Array.isArray(g.near))};
     if(d.days&&typeof d.days==='object')for(const [k,v] of Object.entries(d.days))if(/^\d+$/.test(k)&&+v>0)S.days[k]=Math.max(S.days[k]||0,+v);
     if(!N.stage&&d.draft){S.draft=d.draft;N=draft0()}
@@ -4502,14 +4504,15 @@ async function readPics(id,all){const f=fileById(id),c=cur().c;if(!f||G.busy)ret
 /* a lesson not written yet has its sources looked up in the background when its Lesson tab opens, at the same time as its plan,
    so "Write lesson" does not wait for a web search. A result is used once, within ten minutes, for the same topic, unit and depth; otherwise the search runs as before */
 const SRC_PRE={},srcKey=(c,u)=>[c.id,c.topic||c.title,u.title,S.settings.depth].join('|');
-function autoSources(){if(G.busy||!S.settings.sources||!mcp)return;const {c,u}=cur();if(!c||!u||c.sample||S.ui.view!=='unit'||(S.ui.tab||'lesson')!=='lesson'||u.lesson)return;
+function autoSources(){if(G.busy||!S.settings.sources||!mcp||saverOn())return;   // with Save usage on, the search waits for Write lesson, as before
+const {c,u}=cur();if(!c||!u||c.sample||S.ui.view!=='unit'||(S.ui.tab||'lesson')!=='lesson'||u.lesson)return;
   const had=SRC_PRE[u.id];if(had&&had.key===srcKey(c,u)&&Date.now()-had.at<6e5)return;
-  const ctl=new AbortController(),pre={key:srcKey(c,u),at:Date.now(),ctl};SRC_PRE[u.id]=pre;log('L','looking for sources','background');
-  pre.p=findSources(c.topic||c.title,u.title,ctl.signal).catch(e=>{log('e','sources',e?.code||String(e),'background');return null})}
+  const pre={key:srcKey(c,u),at:Date.now()};SRC_PRE[u.id]=pre;log('L','looking for sources','background');
+  pre.p=findSources(c.topic||c.title,u.title).catch(e=>{log('e','sources',e?.code||String(e),'background');return null})}
 async function lessonSources(c,u,signal){const pre=SRC_PRE[u.id];
   if(pre&&pre.key===srcKey(c,u)&&Date.now()-pre.at<6e5){
     const r=await Promise.race([pre.p,new Promise((_,no)=>{if(signal.aborted)no({code:'cancelled'});signal.addEventListener('abort',()=>no({code:'cancelled'}),{once:true})})]);
-    if(SRC_PRE[u.id]===pre)delete SRC_PRE[u.id];if(r)return r}
+    if(SRC_PRE[u.id]===pre)delete SRC_PRE[u.id];if(r&&(r.list.length||!r.notes.length))return r}   // a background search that found nothing because a service failed is tried again now
   return findSources(c.topic||c.title,u.title,signal)}
 /* a lesson not written yet is planned in the background when its Lesson tab opens: one low-cost request, so the plan is on screen before anything is written */
 const PLAN_TRIED={};
@@ -4847,7 +4850,7 @@ if(fixOpts(S.courses))save();
 if(fixQuizCards())save();
 planFixes();
 /* once: Oak lessons from other subjects that were kept before Version 12 are dropped from each course's sources */
-if(S.cleanSrc){for(const c of S.courses)if(Array.isArray(c.sources)&&!c.sample){const key=[c.topic,c.title,...c.units.map(u=>u.title)].join(' ');c.sources=c.sources.filter(x=>!x?.oak||fitsTopic(x.title||'',key,0))}S.up=4;delete S.cleanSrc;save()}
+if(S.cleanSrc){for(const c of S.courses)if(Array.isArray(c.sources)&&!c.sample){const key=[c.topic,c.title,...c.units.map(u=>u.title)].join(' ');c.sources=c.sources.filter(x=>!x?.oak||fitsTopic(x.title||'',key,0))}S.up=Math.max(S.up||0,4);delete S.cleanSrc;save()}
 LOG.on=S.settings.logOn!==false;seed();try{log('L','load',APPV,devText(),S.courses.length+' courses',Math.round((localStorage.getItem(STORE)||'').length/1024)+'KB');if(S.appv&&S.appv!==APPV)log('L','updated',S.appv+' to '+APPV);S.appv=APPV;requestAnimationFrame(()=>log('L','first screen',Math.round(performance.now())+'ms'))}catch{}if(S.ui.view==='review'){const due=dueCards(S.ui.rc).sort((a,b)=>a.due-b.due),cap=revCap();R.q=due.slice(0,cap).map(k=>k.id);R.more=Math.max(0,due.length-cap)}
 render();
 </script>

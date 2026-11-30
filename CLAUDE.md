@@ -2,12 +2,11 @@
 
 ## What this is
 A native shell (Tauri) around the "Learn Anything" web page. Goal: a real iPad app, plus a Windows .exe, from the same page. The page is a learning tool: a tutor writes lessons, questions and marks answers.
-`web/index.html` is a copy of version 41 of the page. The real source and tests are in a separate private place (the OneDrive folder `learn-anything`). Do not copy lesson data, keys or personal data into this public repository.
+`web/index.html` is version 41.1: version 41 of the page plus the speed and cost changes made here (sources looked up in the background, web and Oak searches side by side, diagrams drawn by Sonnet by default with a one-time move from Opus). Copy these changes into the OneDrive source before the next version there, or they are lost. Tests with a fake tutor are in `tests/` (see `tests/README.md`). The real source and tests are in a separate private place (the OneDrive folder `learn-anything`). Do not copy lesson data, keys or personal data into this public repository.
 
 ## State
 - The shell files, an icon and two GitHub build recipes exist. Results (30 Nov 2026): the Windows build WORKS (learn-anything.exe and an installer were made; not yet run on a PC). The iPad build now WORKS too, with the Tauri option `--no-sign`: it makes an unsigned .ipa of 2.2 MB with the app inside (artifact `ipad-app`). NOT yet installed or run on a real iPad. Whether the page shows and runs inside the app is unknown until then.
-- `.github/workflows/ios.yml` (iPad, unsigned) was written from documents, not tested. Expect the first run to fail. It prints the list of valid build options first, so read the log and fix it.
-- `.github/workflows/windows.yml` makes the Windows app. Also untested.
+- The native app work is paused by the owner (30 Nov 2026). The build recipes still work but are not being developed.
 - Both builds start by themselves on every push to main (not for changes to .md files). Each build saves its full log on the branch `build-logs`: files `logs/ios.txt`, `logs/windows.txt` and a status file next to each (`logs/ios-status.txt`, `logs/windows-status.txt`, with the commit and the exit code). Read them with git only: `git fetch --depth=5 origin build-logs` then `git show FETCH_HEAD:logs/ios.txt` (this clone tracks only main, so use FETCH_HEAD). The status file must show the same commit as your push, or the log is old. No GitHub Actions login is needed. Loop: push a fix, wait, read the log, fix again.
 - The page has no tutor in this build. It was made to run only inside Claude. It loads fonts from the internet.
 

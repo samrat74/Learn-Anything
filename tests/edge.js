@@ -4,7 +4,7 @@ let fails=0;const ok=(c,m)=>{console.log((c?'PASS ':'FAIL ')+m);if(!c)fails++};
 async function setup(b,{mcpDelay=0,mcpFail=false,sources=true}={}){const p=await b.newPage();const errs=[];p.on('pageerror',e=>errs.push(e.message));await p.route(/fonts\./,r=>r.abort());
   await p.addInitScript(([d,f])=>{window.__tutorDelay=300;window.__mcpDelay=d;window.__mcpFail=f},[mcpDelay,mcpFail]);
   await p.addInitScript({path:path.join(__dirname,'mock-tutor.js')});
-  if(mcpFail)await p.addInitScript(()=>{const u=window.claude.use;window.claude.use=async n=>n==='mcp'?{callTool:async()=>{window.__mcpLog.push({fail:1});throw {code:'unavailable'}}}:u(n)});
+  if(mcpFail)await p.addInitScript(()=>{const u=window.claude.use;window.claude.use=async n=>n==='mcp'?{callTool:async()=>{window.__mcpLog.push({fail:!window.__srcOk});if(!window.__srcOk)throw {code:'unavailable'};return {content:[{type:'text',text:JSON.stringify({results:[{url:'https://example.org/a',title:'Example source',excerpts:['An excerpt about the test topic.']}]})}]}}}:u(n)});
   await p.goto(PAGE);await p.waitForTimeout(300);
   if(!sources)await p.evaluate(()=>{S.settings.sources=false;save()});
   await p.fill('#topic','Test topic');await p.press('#topic','Enter');await p.waitForTimeout(200);await p.waitForFunction(()=>!G.busy,null,{timeout:30000});
@@ -32,4 +32,12 @@ const mcpN=p=>p.evaluate(()=>window.__mcpLog.length);
   ok((await mcpN(p))===0,'sources off: no searches');ok(!errs.length,'no page errors '+errs.join(';'));await p.close()}
 { // 5. web and Oak searches start together
   const {p}=await setup(b,{mcpDelay:1000});const log=await p.evaluate(()=>window.__mcpLog.slice(0,2));ok(log.length===2&&Math.abs(log[1].t-log[0].t)<300,'web and Oak searches start together (gap '+(log[1]?.t-log[0]?.t)+' ms)');await p.close()}
+{ // 6. background search failed (for example offline), service back at Write lesson: a fresh search is made and its sources are used
+  const {p,errs}=await setup(b,{mcpFail:true});await p.waitForTimeout(600);const m0=await mcpN(p);
+  await p.evaluate(()=>{window.__srcOk=true});await p.click('[data-act="genLesson"]');await p.waitForFunction(()=>!!cur().u?.lesson,null,{timeout:20000});
+  const n=await p.evaluate(()=>cur().u.lesson.notes);ok((await mcpN(p))-m0===2&&n.length===0,'failed background search is tried again at Write lesson (calls '+((await mcpN(p))-m0)+', notes '+n.length+')');ok(!errs.length,'no page errors '+errs.join(';'));await p.close()}
+{ // 7. Save usage on: no background search; the search runs at Write lesson
+  const {p,errs}=await setup(b);await p.evaluate(()=>{S.settings.saver=true;save();render()});const m0=await mcpN(p);await p.waitForTimeout(800);
+  ok((await mcpN(p))-m0===0,'save usage: no background search');await p.click('[data-act="genLesson"]');await p.waitForFunction(()=>!!cur().u?.lesson,null,{timeout:20000});
+  ok((await mcpN(p))-m0===2,'save usage: search runs at Write lesson');ok(!errs.length,'no page errors '+errs.join(';'));await p.close()}
 await b.close();console.log(fails?`${fails} FAILED`:'ALL PASSED');process.exit(fails?1:0)})();
