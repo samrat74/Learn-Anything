@@ -1,0 +1,35 @@
+name: iPad app (unsigned)
+on:
+  workflow_dispatch:
+jobs:
+  build:
+    runs-on: macos-15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: aarch64-apple-ios
+      - run: npm install
+      - run: npx tauri icon app-icon.png
+      - run: npx tauri ios init
+        env:
+          TAURI_APPLE_DEVELOPMENT_TEAM: "AAAAAAAAAA"
+      - name: Show the options of the build command
+        run: npx tauri ios build --help
+      - name: Build without signing
+        run: npx tauri ios build --export-method debugging --ci
+        env:
+          TAURI_APPLE_DEVELOPMENT_TEAM: "AAAAAAAAAA"
+        continue-on-error: true
+      - name: Find what was built
+        run: find src-tauri/gen/apple -name "*.ipa" -o -name "*.app" -o -name "*.xcarchive" | head -20
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ipad-app
+          path: |
+            src-tauri/gen/apple/build/**/*.ipa
+            src-tauri/gen/apple/build/**/*.xcarchive
+          if-no-files-found: warn
