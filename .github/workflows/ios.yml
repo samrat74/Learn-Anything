@@ -31,16 +31,10 @@ jobs:
             TAURI_APPLE_DEVELOPMENT_TEAM=AAAAAAAAAA npx tauri ios build --no-sign --ci
             echo "build command exit code: $?"
             find src-tauri/gen/apple -name "*.xcarchive" -o -name "*.ipa" | head -20
-            find "$HOME/Library/Developer/Xcode/DerivedData" src-tauri/gen/apple -name "*.app" -path "*iphoneos*" | head -10
-            APP=$(find "$HOME/Library/Developer/Xcode/DerivedData" src-tauri/gen/apple -name "*.app" -path "*iphoneos*" | head -1)
-            echo "app folder: $APP"
-            if [ -n "$APP" ]; then
-              mkdir -p ipa/Payload
-              cp -R "$APP" ipa/Payload/
-              (cd ipa && zip -qry ../learn-anything-unsigned.ipa Payload)
-              ls -la learn-anything-unsigned.ipa
-            fi
-            test -f learn-anything-unsigned.ipa
+            cp src-tauri/gen/apple/build/arm64/*.ipa learn-anything-unsigned.ipa
+            ls -la learn-anything-unsigned.ipa
+            unzip -l learn-anything-unsigned.ipa | head -30
+            test "$(wc -c < learn-anything-unsigned.ipa)" -gt 500000
           ) 2>&1 | tee logs/ios.txt
           echo "${PIPESTATUS[0]}" > /tmp/result.txt
           exit "$(cat /tmp/result.txt)"
