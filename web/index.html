@@ -1368,17 +1368,19 @@ async function findSources(topic,focus,signal,level){const web=[],oak=[],notes=[
   const words=s=>String(s).replace(/[^\p{L}\p{N}\s'-]/gu,' ').split(/\s+/).filter(Boolean).slice(0,6).join(' ');
   const qs=[...new Set((focus?[focus,`${topic} ${focus}`,`${focus} explained`]:[topic,`${topic} introduction`,`${topic} explained`,...(level?[`${level} ${topic} specification`]:[])]).map(words))].filter(Boolean);
   const stop=e=>e?.code==='cancelled'||signal?.aborted;
-  try{const p=await callSrc(SRV.web,'web_search',{objective:`Find reputable, up-to-date sources that teach "${focus||topic}"${focus?` (part of ${topic})`:''} at ${S.settings.depth} level: university and school course pages, encyclopaedias, textbooks and official bodies.${level?` Also find the course specification or syllabus for this level, if there is one: ${level}.`:''} Prefer the most recent.`.slice(0,480),search_queries:qs,session_id:SID},signal);
+  const webPart=(async()=>{const notes=[];try{const p=await callSrc(SRV.web,'web_search',{objective:`Find reputable, up-to-date sources that teach "${focus||topic}"${focus?` (part of ${topic})`:''} at ${S.settings.depth} level: university and school course pages, encyclopaedias, textbooks and official bodies.${level?` Also find the course specification or syllabus for this level, if there is one: ${level}.`:''} Prefer the most recent.`.slice(0,480),search_queries:qs,session_id:SID},signal);
     for(const r of p?.results||[]){const url=safeUrl(r.url);if(!url)continue;
       web.push({title:cleanTitle(r.title,url,(r.excerpts||[])[0]),url,site:host(url),date:String(r.publish_date||'').slice(0,10),ex:(r.excerpts||[]).join(' … ').replace(/\s+/g,' ').slice(0,1400)})}
     if(!p)notes.push(`${SRV.web} answered in a form this page couldn't read.`)}
-  catch(e){if(stop(e))throw {code:'cancelled'};notes.push(srcErr(e?.code,SRV.web))}
-  try{const p=await callSrc(SRV.oak,'search',{scope:'lessons',query:words(focus||topic),size:3},signal);
+  catch(e){if(stop(e))throw {code:'cancelled'};notes.push(srcErr(e?.code,SRV.web))}return notes})();
+  /* the two searches do not depend on each other, so they run side by side: the wait is the longer one, not both added up */
+  const oakPart=(async()=>{const notes=[];try{const p=await callSrc(SRV.oak,'search',{scope:'lessons',query:words(focus||topic),size:3},signal);
     for(const r of p?.results||[]){const l=r.lesson||{},url=safeUrl(l.lesson_url);if(!url||!l.lesson_title)continue;
       if(!fitsTopic([l.lesson_title,l.unit_title,l.subject_title].join(' '),topic+' '+(focus||''),oak.length))continue;   // an Oak lesson from another subject is left out
       oak.push({title:`${l.lesson_title} (Oak National Academy${l.key_stage_title?', '+l.key_stage_title:''}${l.subject_title?' '+l.subject_title:''})`,url,site:'thenational.academy',date:'',oak:true,
         ex:[l.pupil_lesson_outcome,(l.key_learning_points||[]).join(' '),(l.misconceptions_and_common_mistakes||[]).length?'Common misconceptions: '+l.misconceptions_and_common_mistakes.join(' '):''].filter(Boolean).join(' ').replace(/\s+/g,' ').slice(0,900)})}}
-  catch(e){if(stop(e))throw {code:'cancelled'};notes.push(srcErr(e?.code,SRV.oak))}
+  catch(e){if(stop(e))throw {code:'cancelled'};notes.push(srcErr(e?.code,SRV.oak))}return notes})();
+  notes.push(...(await Promise.all([webPart,oakPart])).flat());
   const seen=new Set();return {list:[...web.slice(0,6),...oak.slice(0,2)].filter(s=>!seen.has(s.url)&&seen.add(s.url)),notes}}
 const srcBlock=list=>list.length?`\n\nSources found for this, numbered. Use what helps and ignore what doesn't fit. Where they disagree with each other or with what you know, prefer the more authoritative and more recent, and never invent a source.\n${list.slice(0,6).map((s,i)=>`[${i+1}] ${s.title} (${s.site}${s.date?', '+s.date:''})\n"${String(s.ex||'').slice(0,700)}"`).join('\n')}`:'';
 function usedSources(text,list){const used=new Set();
@@ -3207,7 +3209,7 @@ function falseQuotes(text,answer){const out=[],re=/\byou(?:r answer)?\s+(?:wrote
 const app=$('#app');
 const status=()=>G.busy?`<p class="status" role="status">${esc(G.busy)}<span class="dots" aria-hidden="true"></span><span class="busyeta" id="busyeta" aria-hidden="true"></span><button class="link" data-act="stop">Stop</button></p>`:G.err?`<p class="err" role="alert">${esc(G.err)}</p>`:'';
 function render(){const r0=performance.now();try{const R=document.querySelector('.lesson .lrail .lqs.act');G.railKeep=R?{sec:+R.dataset.sec,top:R.parentElement.scrollTop}:null;render0();railSync();G.railKeep=null}finally{const ms=Math.round(performance.now()-r0);G.renders=(G.renders||0)+1;if(ms>120)log('t','render',S.ui.view+'/'+(S.ui.tab||''),ms)}}
-function render0(){G.dirty=false;document.documentElement.classList.toggle('offline',!navigator.onLine);const v=S.ui.view,{c,u}=cur();setTimeout(autoOrder,0);setTimeout(autoAssume,400);setTimeout(autoPlan,300);const key=[v,S.ui.cid,S.ui.uid,v==='unit'?S.ui.tab:'',v==='settings'?S.ui.stab:'',N.stage].join();
+function render0(){G.dirty=false;document.documentElement.classList.toggle('offline',!navigator.onLine);const v=S.ui.view,{c,u}=cur();setTimeout(autoOrder,0);setTimeout(autoAssume,400);setTimeout(autoPlan,300);setTimeout(autoSources,320);const key=[v,S.ui.cid,S.ui.uid,v==='unit'?S.ui.tab:'',v==='settings'?S.ui.stab:'',N.stage].join();
   const body=v==='glossary'&&c?vGlossary(c):v==='practice'&&c?vPractice(c):v==='unit'&&u?vUnit(c,u):v==='course'&&c?vCourse(c):v==='new'&&N.stage?vNew():v==='review'?vReview():v==='settings'?vSettings():v==='map'?vMap():v==='summary'?vSummary():vHome();
   app.innerHTML=`<div class="wrap${v==='unit'&&(S.ui.tab||'lesson')==='lesson'&&cur().u?.lesson?' lwide':''}"><header class="top"><button class="word" data-act="home">Learn Anything</button><nav>${[['map','Map'],['review','Review'],['settings','Settings']].map(([k,l])=>`<button data-act="${k}" ${v===k?'aria-current="page"':''}>${l}</button>`).join('')}</nav></header>
   <p class="banner tutor">The tutor isn't available in this view, so new lessons can't be written here. Open this page in the Claude app or on claude.ai. Saved lessons and review cards still work.</p>
@@ -4053,7 +4055,7 @@ const A={
   planAgain:()=>{const {u}=cur();u.plan=null;save();A.genLesson({dataset:{v:G.planFor||''}})},
   genWrite:async el=>{if(G.busy)return;const {c,u}=cur(),v=el.dataset.v||'',old=v==='trim'?u.lesson?.text:'',find=S.settings.sources,label=v?'Rewriting your lesson':'Writing your lesson';stopSpeak();G.for=u.id;G.live='';scrollTo(0,0);
     const ok=await gen(find?'Looking for sources':label,async()=>{let src={list:[],notes:[]};
-      if(find){src=await findSources(c.topic||c.title,u.title,phase());G.busy=label;render()}
+      if(find){src=await lessonSources(c,u,phase());G.busy=label;render()}
       let text,cutMsg='';
       try{text=await ai(pLesson(c,u,v,src.list),{onText:t=>{G.live=t;const s=$('#stream');if(s)s.innerHTML=lessonHTML({...u,lesson:{text:t}},true)}})}
       catch(e){const part=keptPart(e?.text);if(!part||e?.code==='cancelled'||e?.code==='refused')throw e;text=part;cutMsg=errMsg(e)}   // a cut-off lesson is kept, to be finished
@@ -4497,6 +4499,18 @@ async function readPics(id,all){const f=fileById(id),c=cur().c;if(!f||G.busy)ret
       FULL.set(f.id,full);f.text=full.slice(0,LOCALTXT);f.tlen=full.length;idb.put('text:'+f.id,full).catch(()=>{});if(c)c.updated=Date.now();save()}});
   log('a','pages read from pictures',done+' of '+want.length);cloudSoon(1500);paintFiles()}
 
+/* a lesson not written yet has its sources looked up in the background when its Lesson tab opens, at the same time as its plan,
+   so "Write lesson" does not wait for a web search. A result is used once, within ten minutes, for the same topic, unit and depth; otherwise the search runs as before */
+const SRC_PRE={},srcKey=(c,u)=>[c.id,c.topic||c.title,u.title,S.settings.depth].join('|');
+function autoSources(){if(G.busy||!S.settings.sources||!mcp)return;const {c,u}=cur();if(!c||!u||c.sample||S.ui.view!=='unit'||(S.ui.tab||'lesson')!=='lesson'||u.lesson)return;
+  const had=SRC_PRE[u.id];if(had&&had.key===srcKey(c,u)&&Date.now()-had.at<6e5)return;
+  const ctl=new AbortController(),pre={key:srcKey(c,u),at:Date.now(),ctl};SRC_PRE[u.id]=pre;log('L','looking for sources','background');
+  pre.p=findSources(c.topic||c.title,u.title,ctl.signal).catch(e=>{log('e','sources',e?.code||String(e),'background');return null})}
+async function lessonSources(c,u,signal){const pre=SRC_PRE[u.id];
+  if(pre&&pre.key===srcKey(c,u)&&Date.now()-pre.at<6e5){
+    const r=await Promise.race([pre.p,new Promise((_,no)=>{if(signal.aborted)no({code:'cancelled'});signal.addEventListener('abort',()=>no({code:'cancelled'}),{once:true})})]);
+    if(SRC_PRE[u.id]===pre)delete SRC_PRE[u.id];if(r)return r}
+  return findSources(c.topic||c.title,u.title,signal)}
 /* a lesson not written yet is planned in the background when its Lesson tab opens: one low-cost request, so the plan is on screen before anything is written */
 const PLAN_TRIED={};
 function autoPlan(){if(G.planning||G.busy)return;const {c,u}=cur();if(!c||!u||c.sample||S.ui.view!=='unit'||(S.ui.tab||'lesson')!=='lesson'||u.lesson)return;
