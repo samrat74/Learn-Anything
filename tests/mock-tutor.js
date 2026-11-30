@@ -82,6 +82,7 @@ window.__tutorDelay=window.__tutorDelay??0;window.__mcpDelay=window.__mcpDelay??
 async function sample(input,o={}){const text=typeof input==='string'?input:JSON.stringify(input),k=kindOf(text);
   const rec={k,model:o.model,effort:o.effort||'',chars:text.length,images:(o.images||[]).length,imgKB:Math.round((o.images||[]).reduce((a,b)=>a+(b?.size||0),0)/1024),t:Date.now()};log.push(rec);
   if(o.signal?.aborted)throw {code:'cancelled'};
+  if(window.__failKind===k){rec.failed='rate_limited';throw {code:'rate_limited',message:'limit'}}
   const out=(REPLY[k]||REPLY.other)(text);rec.out=out.length;
   if(window.__tutorDelay)await new Promise(r=>setTimeout(r,window.__tutorDelay));
   try{o.onText?.({text:out})}catch{}
