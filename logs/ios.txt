@@ -1,6 +1,6 @@
 + npm install
 
-added 2 packages, and audited 3 packages in 1s
+added 2 packages, and audited 3 packages in 2s
 
 1 package is looking for funding
   run `npm fund` for details
@@ -91,8 +91,8 @@ libusbmuxd             2.1.1_1
 ✔︎ Bottle libimobiledevice (1.4.0_3)
 ✔︎ Bottle libplist (2.8.1)
 ✔︎ Bottle libimobiledevice-glue (1.3.3)
-✔︎ Bottle libtatsu (1.1.1)
 ✔︎ Bottle libusbmuxd (2.1.1_1)
+✔︎ Bottle libtatsu (1.1.1)
 [32m==>[0m [1mReinstalling [32mlibimobiledevice[39m [0m
 [32m==>[0m [1mInstalling dependencies for libimobiledevice:[0m [32mlibplist[39m, [32mlibimobiledevice-glue[39m, [32mlibtatsu[39m and [32mlibusbmuxd[39m[0m
 [32m==>[0m [1mInstalling libimobiledevice dependency: [32mlibplist[39m (2.8.1)[0m
@@ -202,9 +202,9 @@ Updated CFBundleVersion in "learn-anything.xcodeproj/../learn-anything_iOS/Info.
 
 --- xcodebuild: WARNING: Using the first of multiple matching destinations:
 { platform:iOS, id:dvtdevice-DVTiPhonePlaceholder-iphoneos:placeholder, name:Any iOS Device }
-{ platform:macOS, arch:arm64, variant:Designed for [iPad,iPhone], id:4335f0c68c2663a451dc60bb46a5dda58470a7de, name:My Mac }
+{ platform:macOS, arch:arm64, variant:Designed for [iPad,iPhone], id:bb3efc6c9a31eb22887731678394ca70485c716b, name:My Mac }
 { platform:iOS Simulator, id:dvtdevice-DVTiOSDeviceSimulatorPlaceholder-iphonesimulator:placeholder, name:Any iOS Simulator Device }
-        Info connection; remote_addr=127.0.0.1:49199 conn_id=0
+        Info connection; remote_addr=127.0.0.1:49200 conn_id=0
     Finished 1 iOS Bundle at:
         /Users/runner/work/Learn-Anything/Learn-Anything/src-tauri/gen/apple/build/arm64/Learn Anything.ipa
 
@@ -214,19 +214,28 @@ build command exit code: 0
 + head -20
 src-tauri/gen/apple/build/learn-anything_iOS.xcarchive
 src-tauri/gen/apple/build/arm64/Learn Anything.ipa
-+ find /Users/runner/Library/Developer/Xcode/DerivedData src-tauri/gen/apple -name '*.app' -path '*iphoneos*'
-+ head -10
-/Users/runner/Library/Developer/Xcode/DerivedData/learn-anything-cqqhvxshuwtogocvuhbxjgrovuqa/Build/Intermediates.noindex/ArchiveIntermediates/learn-anything_iOS/BuildProductsPath/release-iphoneos/Learn Anything.app
-++ find /Users/runner/Library/Developer/Xcode/DerivedData src-tauri/gen/apple -name '*.app' -path '*iphoneos*'
-++ head -1
-+ APP='/Users/runner/Library/Developer/Xcode/DerivedData/learn-anything-cqqhvxshuwtogocvuhbxjgrovuqa/Build/Intermediates.noindex/ArchiveIntermediates/learn-anything_iOS/BuildProductsPath/release-iphoneos/Learn Anything.app'
-+ echo 'app folder: /Users/runner/Library/Developer/Xcode/DerivedData/learn-anything-cqqhvxshuwtogocvuhbxjgrovuqa/Build/Intermediates.noindex/ArchiveIntermediates/learn-anything_iOS/BuildProductsPath/release-iphoneos/Learn Anything.app'
-app folder: /Users/runner/Library/Developer/Xcode/DerivedData/learn-anything-cqqhvxshuwtogocvuhbxjgrovuqa/Build/Intermediates.noindex/ArchiveIntermediates/learn-anything_iOS/BuildProductsPath/release-iphoneos/Learn Anything.app
-+ '[' -n '/Users/runner/Library/Developer/Xcode/DerivedData/learn-anything-cqqhvxshuwtogocvuhbxjgrovuqa/Build/Intermediates.noindex/ArchiveIntermediates/learn-anything_iOS/BuildProductsPath/release-iphoneos/Learn Anything.app' ']'
-+ mkdir -p ipa/Payload
-+ cp -R '/Users/runner/Library/Developer/Xcode/DerivedData/learn-anything-cqqhvxshuwtogocvuhbxjgrovuqa/Build/Intermediates.noindex/ArchiveIntermediates/learn-anything_iOS/BuildProductsPath/release-iphoneos/Learn Anything.app' ipa/Payload/
-+ cd ipa
-+ zip -qry ../learn-anything-unsigned.ipa Payload
++ cp 'src-tauri/gen/apple/build/arm64/Learn Anything.ipa' learn-anything-unsigned.ipa
 + ls -la learn-anything-unsigned.ipa
--rw-r--r--  1 runner  staff  417 Nov 30 11:59 learn-anything-unsigned.ipa
-+ test -f learn-anything-unsigned.ipa
+-rw-r--r--  1 runner  staff  2226303 Nov 30 12:05 learn-anything-unsigned.ipa
++ unzip -l learn-anything-unsigned.ipa
++ head -30
+Archive:  learn-anything-unsigned.ipa
+  Length      Date    Time    Name
+---------  ---------- -----   ----
+        0  01-01-1980 00:00   Payload/
+        0  01-01-1980 00:00   Payload/Learn Anything.app/
+        8  01-01-1980 00:00   Payload/Learn Anything.app/PkgInfo
+     1277  01-01-1980 00:00   Payload/Learn Anything.app/Info.plist
+        0  01-01-1980 00:00   Payload/Learn Anything.app/assets/
+        0  01-01-1980 00:00   Payload/Learn Anything.app/LaunchScreen.storyboardc/
+      924  01-01-1980 00:00   Payload/Learn Anything.app/LaunchScreen.storyboardc/UIViewController-Y6W-OH-hqX.nib
+      258  01-01-1980 00:00   Payload/Learn Anything.app/LaunchScreen.storyboardc/Info.plist
+     1225  01-01-1980 00:00   Payload/Learn Anything.app/LaunchScreen.storyboardc/Y6W-OH-hqX-view-5EZ-qb-Rvc.nib
+     8535  01-01-1980 00:00   Payload/Learn Anything.app/AppIcon76x76@2x~ipad.png
+   261183  01-01-1980 00:00   Payload/Learn Anything.app/Assets.car
+     6754  01-01-1980 00:00   Payload/Learn Anything.app/AppIcon60x60@2x.png
+  4764480  01-01-1980 00:00   Payload/Learn Anything.app/Learn Anything
+---------                     -------
+  5044644                     13 files
+++ wc -c
++ test ' 2226303' -gt 500000
