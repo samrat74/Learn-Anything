@@ -5,10 +5,10 @@ A native shell (Tauri) around the "Learn Anything" web page. Goal: a real iPad a
 `web/index.html` is a copy of version 41 of the page. The real source and tests are in a separate private place (the OneDrive folder `learn-anything`). Do not copy lesson data, keys or personal data into this public repository.
 
 ## State
-- The shell files, an icon and two GitHub build recipes exist. NOTHING has been built or run yet.
+- The shell files, an icon and two GitHub build recipes exist. First results (30 Nov 2026): the Windows build WORKED (learn-anything.exe and an installer were made; not yet run on a PC). The iPad build failed at signing ("requires a development team"); the recipe now turns signing off with extra options and builds the .ipa by hand from the .xcarchive. Not yet confirmed. Nothing has run on a real iPad.
 - `.github/workflows/ios.yml` (iPad, unsigned) was written from documents, not tested. Expect the first run to fail. It prints the list of valid build options first, so read the log and fix it.
 - `.github/workflows/windows.yml` makes the Windows app. Also untested.
-- Both builds start by themselves on every push to main (not for changes to .md files). Each build saves its full log on the branch `build-logs`: files `logs/ios.txt`, `logs/windows.txt` and a status file next to each (`logs/ios-status.txt`, `logs/windows-status.txt`, with the commit and the exit code). Read them with git only: `git fetch origin build-logs` then `git show origin/build-logs:logs/ios.txt`. The status file must show the same commit as your push, or the log is old. No GitHub Actions login is needed. Loop: push a fix, wait, read the log, fix again.
+- Both builds start by themselves on every push to main (not for changes to .md files). Each build saves its full log on the branch `build-logs`: files `logs/ios.txt`, `logs/windows.txt` and a status file next to each (`logs/ios-status.txt`, `logs/windows-status.txt`, with the commit and the exit code). Read them with git only: `git fetch --depth=5 origin build-logs` then `git show FETCH_HEAD:logs/ios.txt` (this clone tracks only main, so use FETCH_HEAD). The status file must show the same commit as your push, or the log is old. No GitHub Actions login is needed. Loop: push a fix, wait, read the log, fix again.
 - The page has no tutor in this build. It was made to run only inside Claude. It loads fonts from the internet.
 
 ## Decisions by the owner

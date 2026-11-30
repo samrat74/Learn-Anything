@@ -27,10 +27,18 @@ jobs:
             npx tauri icon app-icon.png
             TAURI_APPLE_DEVELOPMENT_TEAM=AAAAAAAAAA npx tauri ios init
             npx tauri ios build --help
-            TAURI_APPLE_DEVELOPMENT_TEAM=AAAAAAAAAA npx tauri ios build --export-method debugging --ci
-            rc=$?
-            find src-tauri/gen/apple -name "*.ipa" -o -name "*.xcarchive" | head -20
-            exit $rc
+            TAURI_APPLE_DEVELOPMENT_TEAM=AAAAAAAAAA npx tauri ios build --export-method debugging --ci -- CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY=
+            echo "build command exit code: $?"
+            find src-tauri/gen/apple -name "*.xcarchive" -o -name "*.ipa" | head -20
+            APP=$(find src-tauri/gen/apple -path "*.xcarchive/Products/Applications/*.app" -maxdepth 9 | head -1)
+            echo "app folder: $APP"
+            if [ -n "$APP" ]; then
+              mkdir -p ipa/Payload
+              cp -R "$APP" ipa/Payload/
+              (cd ipa && zip -qry ../learn-anything-unsigned.ipa Payload)
+              ls -la learn-anything-unsigned.ipa
+            fi
+            test -f learn-anything-unsigned.ipa
           ) 2>&1 | tee logs/ios.txt
           echo "${PIPESTATUS[0]}" > /tmp/result.txt
           exit "$(cat /tmp/result.txt)"
@@ -63,7 +71,5 @@ jobs:
         if: always()
         with:
           name: ipad-app
-          path: |
-            src-tauri/gen/apple/build/**/*.ipa
-            src-tauri/gen/apple/build/**/*.xcarchive
+          path: learn-anything-unsigned.ipa
           if-no-files-found: warn
