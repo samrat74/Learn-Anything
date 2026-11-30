@@ -1,6 +1,11 @@
 name: iPad app (unsigned)
 on:
+  push:
+    branches: [main]
+    paths-ignore: ['**.md']
   workflow_dispatch:
+permissions:
+  contents: write
 jobs:
   build:
     runs-on: macos-15
@@ -12,21 +17,50 @@ jobs:
       - uses: dtolnay/rust-toolchain@stable
         with:
           targets: aarch64-apple-ios
-      - run: npm install
-      - run: npx tauri icon app-icon.png
-      - run: npx tauri ios init
-        env:
-          TAURI_APPLE_DEVELOPMENT_TEAM: "AAAAAAAAAA"
-      - name: Show the options of the build command
-        run: npx tauri ios build --help
-      - name: Build without signing
-        run: npx tauri ios build --export-method debugging --ci
-        env:
-          TAURI_APPLE_DEVELOPMENT_TEAM: "AAAAAAAAAA"
-        continue-on-error: true
-      - name: Find what was built
-        run: find src-tauri/gen/apple -name "*.ipa" -o -name "*.app" -o -name "*.xcarchive" | head -20
+      - name: Build (the full log is saved)
+        shell: bash
+        run: |
+          mkdir -p logs
+          (
+            set -x
+            npm install
+            npx tauri icon app-icon.png
+            TAURI_APPLE_DEVELOPMENT_TEAM=AAAAAAAAAA npx tauri ios init
+            npx tauri ios build --help
+            TAURI_APPLE_DEVELOPMENT_TEAM=AAAAAAAAAA npx tauri ios build --export-method debugging --ci
+            rc=$?
+            find src-tauri/gen/apple -name "*.ipa" -o -name "*.xcarchive" | head -20
+            exit $rc
+          ) 2>&1 | tee logs/ios.txt
+          echo "${PIPESTATUS[0]}" > /tmp/result.txt
+          exit "$(cat /tmp/result.txt)"
+      - name: Save the log on the branch build-logs
+        if: always()
+        shell: bash
+        run: |
+          cp logs/ios.txt /tmp/ios.txt
+          echo "commit $GITHUB_SHA, run $GITHUB_RUN_ID, exit code $(cat /tmp/result.txt 2>/dev/null || echo unknown)" > /tmp/ios-status.txt
+          rm -rf logs
+          git config user.name "github-actions"
+          git config user.email "actions@github.com"
+          git fetch origin build-logs || true
+          if git rev-parse origin/build-logs >/dev/null 2>&1; then
+            git checkout -B build-logs origin/build-logs
+          else
+            git checkout --orphan build-logs
+            git rm -rf . >/dev/null 2>&1 || true
+          fi
+          mkdir -p logs
+          cp /tmp/ios.txt logs/ios.txt
+          cp /tmp/ios-status.txt logs/ios-status.txt
+          git add logs
+          git commit -m "iPad build log for $GITHUB_SHA" || true
+          for i in 1 2 3; do
+            git push origin build-logs && break
+            git fetch origin build-logs && git rebase origin/build-logs
+          done
       - uses: actions/upload-artifact@v4
+        if: always()
         with:
           name: ipad-app
           path: |

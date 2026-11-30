@@ -8,6 +8,7 @@ A native shell (Tauri) around the "Learn Anything" web page. Goal: a real iPad a
 - The shell files, an icon and two GitHub build recipes exist. NOTHING has been built or run yet.
 - `.github/workflows/ios.yml` (iPad, unsigned) was written from documents, not tested. Expect the first run to fail. It prints the list of valid build options first, so read the log and fix it.
 - `.github/workflows/windows.yml` makes the Windows app. Also untested.
+- Both builds start by themselves on every push to main (not for changes to .md files). Each build saves its full log on the branch `build-logs`: files `logs/ios.txt`, `logs/windows.txt` and a status file next to each (`logs/ios-status.txt`, `logs/windows-status.txt`, with the commit and the exit code). Read them with git only: `git fetch origin build-logs` then `git show origin/build-logs:logs/ios.txt`. The status file must show the same commit as your push, or the log is old. No GitHub Actions login is needed. Loop: push a fix, wait, read the log, fix again.
 - The page has no tutor in this build. It was made to run only inside Claude. It loads fonts from the internet.
 
 ## Decisions by the owner
