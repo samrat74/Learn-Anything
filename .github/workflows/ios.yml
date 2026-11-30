@@ -20,6 +20,7 @@ jobs:
       - name: Build (the full log is saved)
         shell: bash
         run: |
+          set +e
           mkdir -p logs
           (
             set -x
@@ -27,10 +28,11 @@ jobs:
             npx tauri icon app-icon.png
             TAURI_APPLE_DEVELOPMENT_TEAM=AAAAAAAAAA npx tauri ios init
             npx tauri ios build --help
-            TAURI_APPLE_DEVELOPMENT_TEAM=AAAAAAAAAA npx tauri ios build --export-method debugging --ci -- CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY=
+            TAURI_APPLE_DEVELOPMENT_TEAM=AAAAAAAAAA npx tauri ios build --no-sign --ci
             echo "build command exit code: $?"
             find src-tauri/gen/apple -name "*.xcarchive" -o -name "*.ipa" | head -20
-            APP=$(find src-tauri/gen/apple -path "*.xcarchive/Products/Applications/*.app" -maxdepth 9 | head -1)
+            find "$HOME/Library/Developer/Xcode/DerivedData" src-tauri/gen/apple -name "*.app" -path "*iphoneos*" | head -10
+            APP=$(find "$HOME/Library/Developer/Xcode/DerivedData" src-tauri/gen/apple -name "*.app" -path "*iphoneos*" | head -1)
             echo "app folder: $APP"
             if [ -n "$APP" ]; then
               mkdir -p ipa/Payload
